@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prospettiva Famiglia</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #182028;
+      --card-2: #1f2a35;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2c3a47;
+      --pos: #22c55e;
+      --neg: #ef4444;
+      --warn: #f59e0b;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 48px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .month-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s ease;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06131c;
+      border: none;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: #fca5a5;
+      border-color: #7f1d1d;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .kpi.hero {
+      border-width: 2px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .warn { color: var(--warn); }
+
+    .forms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 12px;
+      font-size: 0.9rem;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+    }
+
+    .lists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item:last-child {
+      border-bottom: none;
+    }
+
+    .item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .badge.paid {
+      color: #86efac;
+      border-color: #166534;
+    }
+
+    .badge.unpaid {
+      color: #fcd34d;
+      border-color: #92400e;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .amount {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .status-btn {
+      padding: 6px 9px;
+      font-size: 0.78rem;
+    }
+
+    .toast {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      min-height: 20px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Prospettiva Famiglia</h1>
+      <div class="sub">Sincronizzazione automatica con Supabase</div>
+    </div>
+    <div class="month-bar">
+      <label for="filtroMese" class="sub">Mese:</label>
+      <input type="month" id="filtroMese" />
+    </div>
+  </header>
+
+  <!-- CONTATORI PRINCIPALI -->
+  <section class="kpi-grid">
+    <div class="kpi hero" id="kpiProspettivaBox">
+      <div class="kpi-label">Prospettiva mese (Entrate − Uscite)</div>
+      <div class="kpi-value" id="kpiProspettiva">0,00 €</div>
+      <div class="sub" id="kpiProspettivaDesc">Parte in negativo con le uscite e sale con le entrate</div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-label">Scadenze ancora da pagare</div>
+      <div class="kpi-value warn" id="kpiDaPagare">0,00 €</div>
+      <div class="sub" id="kpiEntrateTot">Entrate mese: 0,00 €</div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-label">Cassa attuale (Incassato − Pagato)</div>
+      <div class="kpi-value" id="kpiCassa">0,00 €</div>
+      <div class="sub" id="kpiUsciteTot">Uscite totali mese: 0,00 €</div>
+    </div>
+  </section>
+
+  <!-- FORM INSERIMENTO -->
+  <section class="forms-grid">
+    <!-- NUOVA USCITA / SCADENZA -->
+    <form class="card" id="formUscita">
+      <h2>+ Nuova uscita o scadenza</h2>
+      <div class="field">
+        <label for="uscitaNome">Nome spesa / scadenza</label>
+        <input type="text" id="uscitaNome" placeholder="Es. Affitto, Luce, Spesa, Scarpe..." required />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="uscitaMacro">Macro-tipologia</label>
+          <select id="uscitaMacro" required>
+            <option value="utenze">Utenze (affitto / bollette)</option>
+            <option value="famiglia">Famiglia (gestione / spesa)</option>
+            <option value="shopping_personale">Shopping personale</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="uscitaImporto">Importo (€)</label>
+          <input type="number" id="uscitaImporto" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="uscitaData">Data di riferimento</label>
+          <input type="date" id="uscitaData" required />
+        </div>
+
+        <div class="field">
+          <label for="uscitaGiorno">Giorno scadenza (1–31)</label>
+          <input type="number" id="uscitaGiorno" min="1" max="31" placeholder="Es. 1, 10, 15" />
+        </div>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="uscitaPagata" />
+        <label for="uscitaPagata">Già pagata (se non spuntata risulta "Da pagare")</label>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%;">Salva uscita</button>
+    </form>
+
+    <!-- NUOVA ENTRATA -->
+    <form class="card" id="formEntrata">
+      <h2>+ Nuova entrata</h2>
+      <div class="field">
+        <label for="entrataNome">Nome entrata</label>
+        <input type="text" id="entrataNome" placeholder="Es. Stipendio, Extra / rimborso..." required />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="entrataTipo">Tipologia</label>
+          <select id="entrataTipo" required>
+            <option value="stipendio">Stipendio</option>
+            <option value="extra">Extra</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="entrataImporto">Importo (€)</label>
+          <input type="number" id="entrataImporto" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="entrataData">Data incasso</label>
+        <input type="date" id="entrataData" required />
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%;">Salva entrata</button>
+      <div class="toast" id="toast"></div>
+    </form>
+  </section>
+
+  <!-- ELENCHI DEL MESE -->
+  <section class="lists-grid">
+    <div class="card">
+      <h2>Uscite e scadenze del mese</h2>
+      <div id="listaUscite"></div>
+    </div>
+
+    <div class="card">
+      <h2>Entrate del mese</h2>
+      <div id="listaEntrate"></div>
+    </div>
+  </section>
+
+  <script>
+    // SOSTITUISCI QUESTI DUE VALORI CON I TUOI DI SUPABASE
+    const SUPABASE_URL = "https://jwbwfegmvhoywekrxdxq.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dKEXPh5XRywdARdNHFNg0A_poifWmjs";
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const filtroMeseEl = document.getElementById("filtroMese");
+    const toastEl = document.getElementById("toast");
+
+    const oggi = new Date();
+    const annoMeseCorrente = oggi.toISOString().slice(0, 7);
+    const dataOggiIso = oggi.toISOString().slice(0, 10);
+
+    filtroMeseEl.value = annoMeseCorrente;
+    document.getElementById("uscitaData").value = dataOggiIso;
+    document.getElementById("entrataData").value = dataOggiIso;
+
+    function formatEur(val) {
+      return new Intl.NumberFormat("it-IT", {
+        style: "currency",
+        currency: "EUR"
+      }).format(val || 0);
+    }
+
+    function setToast(msg) {
+      toastEl.textContent = msg;
+      setTimeout(() => {
+        if (toastEl.textContent === msg) toastEl.textContent = "";
+      }, 3000);
+    }
+
+    function getRangeMese(yyyyMm) {
+      const [anno, mese] = yyyyMm.split("-").map(Number);
+      const primoGiorno = `${yyyyMm}-01`;
+      const ultimoGiornoDate = new Date(anno, mese, 0);
+      const ultimoGiorno = ultimoGiornoDate.toISOString().slice(0, 10);
+      return { primoGiorno, ultimoGiorno };
+    }
+
+    function labelMacro(macro) {
+      if (macro === "utenze") return "Utenze";
+      if (macro === "famiglia") return "Famiglia";
+      return "Shopping personale";
+    }
+
+    function labelTipoEntrata(tipo) {
+      return tipo === "stipendio" ? "Stipendio" : "Extra";
+    }
+
+    async function caricaDati() {
+      const meseSelezionato = filtroMeseEl.value || annoMeseCorrente;
+      const { primoGiorno, ultimoGiorno } = getRangeMese(meseSelezionato);
+
+      const [{ data: entrate, error: errEntrate }, { data: uscite, error: errUscite }] =
+        await Promise.all([
+          db
+            .from("entrate")
+            .select("*")
+            .gte("data_incasso", primoGiorno)
+            .lte("data_incasso", ultimoGiorno)
+            .order("data_incasso", { ascending: false }),
+          db
+            .from("uscite")
+            .select("*")
+            .gte("data_uscita", primoGiorno)
+            .lte("data_uscita", ultimoGiorno)
+            .order("giorno_scadenza", { ascending: true, nullsFirst: false })
+            .order("data_uscita", { ascending: false })
+        ]);
+
+      if (errEntrate || errUscite) {
+        console.error(errEntrate || errUscite);
+        setToast("Errore di connessione a Supabase: controlla URL e chiave.");
+        return;
+      }
+
+      renderDashboard(entrate || [], uscite || []);
+    }
+
+    function renderDashboard(entrate, uscite) {
+      const totEntrate = entrate.reduce((acc, r) => acc + Number(r.importo), 0);
+      const totUscite = uscite.reduce((acc, r) => acc + Number(r.importo), 0);
+      const totUscitePagate = uscite
+        .filter((r) => r.pagata)
+        .reduce((acc, r) => acc + Number(r.importo), 0);
+      const totDaPagare = uscite
+        .filter((r) => !r.pagata)
+        .reduce((acc, r) => acc + Number(r.importo), 0);
+
+      // Prospettiva mese: parte in negativo inserendo le uscite e sale con le entrate
+      const prospettiva = totEntrate - totUscite;
+      // Cassa attuale: ciò che è entrato meno ciò che è già stato pagato
+      const cassaAttuale = totEntrate - totUscitePagate;
+
+      const prospettivaEl = document.getElementById("kpiProspettiva");
+      const prospettivaBoxEl = document.getElementById("kpiProspettivaBox");
+      prospettivaEl.textContent = formatEur(prospettiva);
+      prospettivaEl.className = "kpi-value " + (prospettiva >= 0 ? "pos" : "neg");
+      prospettivaBoxEl.style.borderColor = prospettiva >= 0 ? "var(--pos)" : "var(--neg)";
+
+      document.getElementById("kpiProspettivaDesc").textContent =
+        prospettiva >= 0
+          ? "Margine positivo coperte tutte le uscite del mese"
+          : "Ancora da coprire con prossime entrate";
+
+      document.getElementById("kpiDaPagare").textContent = formatEur(totDaPagare);
+      document.getElementById("kpiEntrateTot").textContent = `Entrate mese: ${formatEur(totEntrate)}`;
+
+      const cassaEl = document.getElementById("kpiCassa");
+      cassaEl.textContent = formatEur(cassaAttuale);
+      cassaEl.className = "kpi-value " + (cassaAttuale >= 0 ? "pos" : "neg");
+      document.getElementById("kpiUsciteTot").textContent = `Uscite totali mese: ${formatEur(totUscite)}`;
+
+      renderListaUscite(uscite);
+      renderListaEntrate(entrate);
+    }
+
+    function renderListaUscite(uscite) {
+      const container = document.getElementById("listaUscite");
+      if (!uscite.length) {
+        container.innerHTML = '<div class="empty">Nessuna uscita registrata per questo mese.</div>';
+        return;
+      }
+
+      container.innerHTML = uscite
+        .map((u) => {
+          const scadenzaText = u.giorno_scadenza ? `Giorno ${u.giorno_scadenza}` : u.data_uscita;
+          const statoBadge = u.pagata
+            ? '<span class="badge paid">Pagata</span>'
+            : '<span class="badge unpaid">Da pagare</span>';
+
+          return `
+            <div class="item">
+              <div class="item-main">
+                <div class="item-title">${escapeHtml(u.nome)}</div>
+                <div class="badges">
+                  <span class="badge">${labelMacro(u.macro_tipologia)}</span>
+                  <span class="badge">${scadenzaText}</span>
+                  ${statoBadge}
+                </div>
+              </div>
+              <div class="item-right">
+                <span class="amount neg">-${formatEur(u.importo)}</span>
+                <button class="status-btn" onclick="togglePagata('${u.id}', ${!u.pagata})">
+                  ${u.pagata ? "Segna da pagare" : "Segna pagata"}
+                </button>
+                <button class="btn-danger" onclick="eliminaRecord('uscite', '${u.id}')">✕</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderListaEntrate(entrate) {
+      const container = document.getElementById("listaEntrate");
+      if (!entrate.length) {
+        container.innerHTML = '<div class="empty">Nessuna entrata registrata per questo mese.</div>';
+        return;
+      }
+
+      container.innerHTML = entrate
+        .map((e) => `
+          <div class="item">
+            <div class="item-main">
+              <div class="item-title">${escapeHtml(e.nome)}</div>
+              <div class="badges">
+                <span class="badge">${labelTipoEntrata(e.tipologia)}</span>
+                <span class="badge">${e.data_incasso}</span>
+              </div>
+            </div>
+            <div class="item-right">
+              <span class="amount pos">+${formatEur(e.importo)}</span>
+              <button class="btn-danger" onclick="eliminaRecord('entrate', '${e.id}')">✕</button>
+            </div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("formUscita").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("uscitaNome").value.trim();
+      const macro_tipologia = document.getElementById("uscitaMacro").value;
+      const importo = parseFloat(document.getElementById("uscitaImporto").value);
+      const data_uscita = document.getElementById("uscitaData").value;
+      const giornoVal = document.getElementById("uscitaGiorno").value;
+      const giorno_scadenza = giornoVal ? parseInt(giornoVal, 10) : null;
+      const pagata = document.getElementById("uscitaPagata").checked;
+
+      const { error } = await db.from("uscite").insert([
+        { nome, macro_tipologia, importo, data_uscita, giorno_scadenza, pagata }
+      ]);
+
+      if (error) {
+        console.error(error);
+        setToast("Errore nel salvataggio dell'uscita.");
+        return;
+      }
+
+      document.getElementById("uscitaNome").value = "";
+      document.getElementById("uscitaImporto").value = "";
+      document.getElementById("uscitaGiorno").value = "";
+      document.getElementById("uscitaPagata").checked = false;
+      setToast("Uscita salvata e sincronizzata.");
+      caricaDati();
+    });
+
+    document.getElementById("formEntrata").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("entrataNome").value.trim();
+      const tipologia = document.getElementById("entrataTipo").value;
+      const importo = parseFloat(document.getElementById("entrataImporto").value);
+      const data_incasso = document.getElementById("entrataData").value;
+
+      const { error } = await db.from("entrate").insert([
+        { nome, tipologia, importo, data_incasso }
+      ]);
+
+      if (error) {
+        console.error(error);
+        setToast("Errore nel salvataggio dell'entrata.");
+        return;
+      }
+
+      document.getElementById("entrataNome").value = "";
+      document.getElementById("entrataImporto").value = "";
+      setToast("Entrata salvata: contatore aggiornato.");
+      caricaDati();
+    });
+
+    async function togglePagata(id, nuovoStato) {
+      const { error } = await db.from("uscite").update({ pagata: nuovoStato }).eq("id", id);
+      if (error) {
+        console.error(error);
+        setToast("Errore nell'aggiornamento stato.");
+        return;
+      }
+      caricaDati();
+    }
+
+    async function eliminaRecord(tabella, id) {
+      const { error } = await db.from(tabella).delete().eq("id", id);
+      if (error) {
+        console.error(error);
+        setToast("Errore durante l'eliminazione.");
+        return;
+      }
+      setToast("Elemento eliminato.");
+      caricaDati();
+    }
+
+    filtroMeseEl.addEventListener("change", caricaDati);
+
+    caricaDati();
+  </script>
+</body>
+</html>
